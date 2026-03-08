@@ -26,6 +26,8 @@ class CheckInResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Transaksi';
 
+    protected static ?int $navigationSort = 40;
+
     protected static ?string $modelLabel = 'Check-In';
 
     protected static ?string $pluralModelLabel = 'Check-In';

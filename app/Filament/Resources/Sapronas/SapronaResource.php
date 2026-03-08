@@ -26,6 +26,8 @@ class SapronaResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 60;
+
     protected static ?string $modelLabel = 'Saprona';
 
     protected static ?string $pluralModelLabel = 'Saprona';

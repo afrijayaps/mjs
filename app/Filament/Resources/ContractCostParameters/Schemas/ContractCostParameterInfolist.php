@@ -12,7 +12,8 @@ class ContractCostParameterInfolist
     {
         return $schema
             ->components([
-                TextEntry::make('contract.contract_number')->label('Kontrak'),
+                TextEntry::make('contract.contract_number')->label('Kontrak Turunan'),
+                TextEntry::make('contract.contractUmbrella.umbrella_number')->label('Kontrak Payung'),
                 TextEntry::make('side_type')
                     ->label('Sisi')
                     ->badge()

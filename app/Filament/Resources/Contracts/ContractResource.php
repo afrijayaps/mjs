@@ -26,9 +26,11 @@ class ContractResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Transaksi';
 
-    protected static ?string $modelLabel = 'Kontrak';
+    protected static ?int $navigationSort = 20;
 
-    protected static ?string $pluralModelLabel = 'Kontrak';
+    protected static ?string $modelLabel = 'Kontrak Turunan';
+
+    protected static ?string $pluralModelLabel = 'Kontrak Turunan';
 
     public static function form(Schema $schema): Schema
     {

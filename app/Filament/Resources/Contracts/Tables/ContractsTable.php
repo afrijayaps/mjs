@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Contracts\Tables;
 
 use App\Enums\ContractStatus;
+use App\Enums\PaymentStatus;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
@@ -24,7 +25,11 @@ class ContractsTable
         return $table
             ->columns([
                 TextColumn::make('contract_number')
-                    ->label('Nomor Kontrak')
+                    ->label('Nomor Kontrak Turunan')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('contractUmbrella.umbrella_number')
+                    ->label('Kontrak Payung')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('contract_date')
@@ -45,6 +50,31 @@ class ContractsTable
                 TextColumn::make('check_ins_count')
                     ->label('Jumlah Check-In')
                     ->counts('checkIns')
+                    ->sortable(),
+                TextColumn::make('harvests_count')
+                    ->label('Jumlah Panen')
+                    ->counts('harvests')
+                    ->sortable(),
+                TextColumn::make('harvests_sum_total_weight_kg')
+                    ->label('Total Kg Panen')
+                    ->sum('harvests', 'total_weight_kg')
+                    ->numeric(decimalPlaces: 2)
+                    ->sortable(),
+                TextColumn::make('harvests_sum_net_amount')
+                    ->label('Total Net Panen')
+                    ->sum('harvests', 'net_amount')
+                    ->numeric(decimalPlaces: 2)
+                    ->sortable(),
+                TextColumn::make('settlement.payment_status')
+                    ->label('Status Settlement')
+                    ->badge()
+                    ->formatStateUsing(static fn ($state): string => $state instanceof PaymentStatus
+                        ? ucfirst($state->value)
+                        : (filled($state) ? ucfirst((string) $state) : '-'))
+                    ->sortable(),
+                TextColumn::make('settlement.payable_to_plasma')
+                    ->label('Payable Plasma')
+                    ->numeric(decimalPlaces: 2)
                     ->sortable(),
             ])
             ->filters([

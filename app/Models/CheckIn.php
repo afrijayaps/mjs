@@ -42,7 +42,7 @@ class CheckIn extends Model
     {
         static::saving(function (self $checkIn): void {
             $contract = Contract::query()
-                ->with(['plasma', 'farm', 'cage'])
+                ->with(['plasma', 'farm', 'cage', 'contractUmbrella'])
                 ->find($checkIn->contract_id);
 
             if (! $contract) {
@@ -54,6 +54,15 @@ class CheckIn extends Model
             if ((! $checkIn->exists || $checkIn->isDirty('contract_id')) && $contract->status !== ContractStatus::Active) {
                 throw ValidationException::withMessages([
                     'contract_id' => 'Check-In hanya boleh menggunakan kontrak berstatus active.',
+                ]);
+            }
+
+            if ((! $checkIn->exists || $checkIn->isDirty('contract_id'))
+                && $contract->contractUmbrella
+                && $contract->contractUmbrella->status !== ContractStatus::Active
+            ) {
+                throw ValidationException::withMessages([
+                    'contract_id' => 'Check-In hanya boleh menggunakan kontrak turunan dengan payung berstatus active.',
                 ]);
             }
 

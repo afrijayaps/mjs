@@ -26,6 +26,8 @@ class PlasmaResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 10;
+
     protected static ?string $modelLabel = 'Plasma';
 
     protected static ?string $pluralModelLabel = 'Plasma';

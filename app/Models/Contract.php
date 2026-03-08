@@ -3,9 +3,11 @@
 namespace App\Models;
 
 use App\Enums\ContractStatus;
+use App\Enums\PaymentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Validation\ValidationException;
@@ -19,6 +21,7 @@ class Contract extends Model
      * @var list<string>
      */
     protected $fillable = [
+        'contract_umbrella_id',
         'contract_number',
         'contract_date',
         'plasma_id',
@@ -47,6 +50,7 @@ class Contract extends Model
         static::saving(function (self $contract): void {
             $hasCheckIns = $contract->exists && $contract->checkIns()->exists();
             $isIdentityChanged = $contract->isDirty([
+                'contract_umbrella_id',
                 'contract_number',
                 'plasma_id',
                 'farm_id',
@@ -59,8 +63,62 @@ class Contract extends Model
                 ]);
             }
 
-            if ($contract->exists && $hasCheckIns) {
-                return;
+            $umbrella = ContractUmbrella::query()->find($contract->contract_umbrella_id);
+
+            if (! $umbrella) {
+                throw ValidationException::withMessages([
+                    'contract_umbrella_id' => 'Kontrak payung tidak ditemukan.',
+                ]);
+            }
+
+            $contractStatus = $contract->status instanceof ContractStatus ? $contract->status->value : (string) $contract->status;
+            $umbrellaStatus = $umbrella->status instanceof ContractStatus ? $umbrella->status->value : (string) $umbrella->status;
+
+            if ($contractStatus === ContractStatus::Active->value && $umbrellaStatus !== ContractStatus::Active->value) {
+                throw ValidationException::withMessages([
+                    'status' => 'Kontrak turunan tidak boleh active jika kontrak payung bukan active.',
+                ]);
+            }
+
+            if ($contractStatus === ContractStatus::Active->value) {
+                $hasActiveSibling = self::query()
+                    ->where('contract_umbrella_id', $contract->contract_umbrella_id)
+                    ->where('plasma_id', $contract->plasma_id)
+                    ->where('farm_id', $contract->farm_id)
+                    ->where('cage_id', $contract->cage_id)
+                    ->where('status', ContractStatus::Active->value)
+                    ->when($contract->exists, static fn ($query) => $query->whereKeyNot($contract->id))
+                    ->exists();
+
+                if ($hasActiveSibling) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Sudah ada kontrak turunan active untuk kombinasi payung/plasma/farm/kandang ini.',
+                    ]);
+                }
+            }
+
+            if ($contract->exists && $contract->isDirty('status') && $contractStatus === ContractStatus::Closed->value) {
+                if (! $contract->harvests()->exists()) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kontrak hanya bisa ditutup jika sudah memiliki data panen.',
+                    ]);
+                }
+
+                $settlement = $contract->settlement()->first();
+
+                if (! $settlement) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kontrak hanya bisa ditutup jika settlement plasma sudah dibuat.',
+                    ]);
+                }
+
+                if ((float) $settlement->payable_to_plasma > 0
+                    && $settlement->payment_status !== PaymentStatus::Paid
+                ) {
+                    throw ValidationException::withMessages([
+                        'status' => 'Kontrak hanya bisa ditutup jika settlement payable sudah dibayar.',
+                    ]);
+                }
             }
 
             $plasma = Plasma::query()->find($contract->plasma_id);
@@ -85,6 +143,10 @@ class Contract extends Model
                 ]);
             }
 
+            if ($contract->exists && $hasCheckIns) {
+                return;
+            }
+
             $contract->plasma_name_snapshot = $plasma->name;
             $contract->farm_name_snapshot = $farm->name;
             $contract->cage_name_snapshot = $cage->name;
@@ -96,6 +158,11 @@ class Contract extends Model
     public function checkIns(): HasMany
     {
         return $this->hasMany(CheckIn::class);
+    }
+
+    public function contractUmbrella(): BelongsTo
+    {
+        return $this->belongsTo(ContractUmbrella::class);
     }
 
     public function plasma(): BelongsTo
@@ -116,5 +183,20 @@ class Contract extends Model
     public function costParameters(): HasMany
     {
         return $this->hasMany(ContractCostParameter::class);
+    }
+
+    public function sapronaDistributions(): HasMany
+    {
+        return $this->hasMany(SapronaDistribution::class);
+    }
+
+    public function harvests(): HasMany
+    {
+        return $this->hasMany(Harvest::class);
+    }
+
+    public function settlement(): HasOne
+    {
+        return $this->hasOne(ContractSettlement::class);
     }
 }

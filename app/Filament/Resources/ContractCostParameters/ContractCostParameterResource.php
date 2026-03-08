@@ -26,6 +26,8 @@ class ContractCostParameterResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Transaksi';
 
+    protected static ?int $navigationSort = 30;
+
     protected static ?string $modelLabel = 'Parameter Biaya Kontrak';
 
     protected static ?string $pluralModelLabel = 'Parameter Biaya Kontrak';

@@ -26,6 +26,8 @@ class FarmResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 20;
+
     protected static ?string $modelLabel = 'Farm';
 
     protected static ?string $pluralModelLabel = 'Farm';

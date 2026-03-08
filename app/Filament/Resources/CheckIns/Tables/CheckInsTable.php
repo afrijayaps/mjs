@@ -27,7 +27,7 @@ class CheckInsTable
                     ->date()
                     ->sortable(),
                 TextColumn::make('contract.contract_number')
-                    ->label('Kontrak')
+                    ->label('Kontrak Turunan')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('contract.status')

@@ -14,7 +14,7 @@ class ContractCostParameterForm
         return $schema
             ->components([
                 Select::make('contract_id')
-                    ->label('Kontrak')
+                    ->label('Kontrak Turunan')
                     ->relationship('contract', 'contract_number')
                     ->required()
                     ->searchable()

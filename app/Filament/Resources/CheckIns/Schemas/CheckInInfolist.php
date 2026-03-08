@@ -13,7 +13,7 @@ class CheckInInfolist
         return $schema
             ->components([
                 TextEntry::make('check_in_date')->label('Tanggal')->date(),
-                TextEntry::make('contract.contract_number')->label('Kontrak'),
+                TextEntry::make('contract.contract_number')->label('Kontrak Turunan'),
                 TextEntry::make('contract.status')
                     ->label('Status Kontrak')
                     ->badge()

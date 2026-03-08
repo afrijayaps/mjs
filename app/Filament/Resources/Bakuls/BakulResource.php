@@ -26,6 +26,8 @@ class BakulResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 50;
+
     protected static ?string $modelLabel = 'Bakul';
 
     protected static ?string $pluralModelLabel = 'Bakul';

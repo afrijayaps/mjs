@@ -8,6 +8,7 @@ use App\Models\Cage;
 use App\Models\CheckIn;
 use App\Models\Contract;
 use App\Models\ContractCostParameter;
+use App\Models\ContractUmbrella;
 use App\Models\Farm;
 use App\Models\Plasma;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -24,8 +25,12 @@ class TransactionFlowTest extends TestCase
         $plasma = Plasma::factory()->create();
         $farm = Farm::factory()->create(['plasma_id' => $plasma->id]);
         $cage = Cage::factory()->create(['farm_id' => $farm->id]);
+        $umbrella = ContractUmbrella::factory()->create([
+            'status' => ContractStatus::Active->value,
+        ]);
 
         $contract = Contract::query()->create([
+            'contract_umbrella_id' => $umbrella->id,
             'contract_number' => 'CTR-MULTI-0001',
             'contract_date' => now()->toDateString(),
             'plasma_id' => $plasma->id,

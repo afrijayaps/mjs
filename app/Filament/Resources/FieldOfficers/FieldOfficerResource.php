@@ -26,6 +26,8 @@ class FieldOfficerResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 40;
+
     protected static ?string $modelLabel = 'Petugas Lapangan';
 
     protected static ?string $pluralModelLabel = 'Petugas Lapangan';

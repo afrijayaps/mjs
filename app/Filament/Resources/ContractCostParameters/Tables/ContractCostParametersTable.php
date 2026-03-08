@@ -24,7 +24,11 @@ class ContractCostParametersTable
         return $table
             ->columns([
                 TextColumn::make('contract.contract_number')
-                    ->label('Kontrak')
+                    ->label('Kontrak Turunan')
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('contract.contractUmbrella.umbrella_number')
+                    ->label('Kontrak Payung')
                     ->searchable()
                     ->sortable(),
                 TextColumn::make('side_type')

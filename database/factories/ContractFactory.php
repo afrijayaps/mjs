@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Enums\ContractStatus;
 use App\Models\Cage;
+use App\Models\ContractUmbrella;
 use App\Models\Farm;
 use App\Models\Plasma;
 use Illuminate\Database\Eloquent\Factories\Factory;
@@ -22,6 +23,9 @@ class ContractFactory extends Factory
     public function definition(): array
     {
         return [
+            'contract_umbrella_id' => ContractUmbrella::factory()->state([
+                'status' => ContractStatus::Active->value,
+            ]),
             'plasma_id' => Plasma::factory(),
             'farm_id' => fn (array $attributes) => Farm::factory()->create([
                 'plasma_id' => $attributes['plasma_id'],

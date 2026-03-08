@@ -26,6 +26,8 @@ class CageResource extends Resource
 
     protected static string|\UnitEnum|null $navigationGroup = 'Master Data';
 
+    protected static ?int $navigationSort = 30;
+
     protected static ?string $modelLabel = 'Kandang';
 
     protected static ?string $pluralModelLabel = 'Kandang';

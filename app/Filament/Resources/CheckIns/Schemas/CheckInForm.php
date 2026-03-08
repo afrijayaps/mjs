@@ -20,7 +20,7 @@ class CheckInForm
         return $schema
             ->components([
                 Select::make('contract_id')
-                    ->label('Kontrak')
+                    ->label('Kontrak Turunan')
                     ->required()
                     ->searchable()
                     ->preload()
@@ -28,9 +28,16 @@ class CheckInForm
                     ->disabledOn('edit')
                     ->options(static function (?CheckIn $record): array {
                         $query = Contract::query()
+                            ->with('contractUmbrella')
                             ->orderByDesc('contract_date')
                             ->where(function ($contractQuery) use ($record): void {
-                                $contractQuery->where('status', ContractStatus::Active->value);
+                                $contractQuery->where(function ($activeContractQuery): void {
+                                    $activeContractQuery
+                                        ->where('status', ContractStatus::Active->value)
+                                        ->whereHas('contractUmbrella', static function ($umbrellaQuery): void {
+                                            $umbrellaQuery->where('status', ContractStatus::Active->value);
+                                        });
+                                });
 
                                 if ($record?->contract_id) {
                                     $contractQuery->orWhereKey($record->contract_id);
@@ -41,8 +48,9 @@ class CheckInForm
                             ->get()
                             ->mapWithKeys(static fn (Contract $contract): array => [
                                 $contract->id => sprintf(
-                                    '%s | %s / %s / %s',
+                                    '%s (%s) | %s / %s / %s',
                                     $contract->contract_number,
+                                    $contract->contractUmbrella?->umbrella_number ?? '-',
                                     $contract->plasma_name_snapshot,
                                     $contract->farm_name_snapshot,
                                     $contract->cage_name_snapshot

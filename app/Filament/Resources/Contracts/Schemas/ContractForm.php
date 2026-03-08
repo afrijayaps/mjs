@@ -19,6 +19,12 @@ class ContractForm
     {
         return $schema
             ->components([
+                Select::make('contract_umbrella_id')
+                    ->label('Kontrak Payung')
+                    ->relationship('contractUmbrella', 'umbrella_number')
+                    ->required()
+                    ->searchable()
+                    ->preload(),
                 Select::make('plasma_id')
                     ->label('Plasma')
                     ->relationship('plasma', 'name')
@@ -59,7 +65,7 @@ class ContractForm
                     ->preload()
                     ->disabled(static fn (Get $get): bool => blank($get('farm_id'))),
                 TextInput::make('contract_number')
-                    ->label('Nomor Kontrak')
+                    ->label('Nomor Kontrak Turunan')
                     ->required()
                     ->maxLength(100)
                     ->unique(ignoreRecord: true),
