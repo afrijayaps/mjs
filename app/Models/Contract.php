@@ -1,0 +1,120 @@
+<?php
+
+namespace App\Models;
+
+use App\Enums\ContractStatus;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
+
+class Contract extends Model
+{
+    /** @use HasFactory<\Database\Factories\ContractFactory> */
+    use HasFactory, SoftDeletes;
+
+    /**
+     * @var list<string>
+     */
+    protected $fillable = [
+        'contract_number',
+        'contract_date',
+        'plasma_id',
+        'farm_id',
+        'cage_id',
+        'plasma_name_snapshot',
+        'farm_name_snapshot',
+        'cage_name_snapshot',
+        'status',
+        'notes',
+    ];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'contract_date' => 'date',
+            'status' => ContractStatus::class,
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        static::saving(function (self $contract): void {
+            $hasCheckIns = $contract->exists && $contract->checkIns()->exists();
+            $isIdentityChanged = $contract->isDirty([
+                'contract_number',
+                'plasma_id',
+                'farm_id',
+                'cage_id',
+            ]);
+
+            if ($hasCheckIns && $isIdentityChanged) {
+                throw ValidationException::withMessages([
+                    'contract_number' => 'Kontrak yang sudah dipakai check-in tidak boleh mengubah nomor/plasma/farm/kandang. Buat kontrak baru.',
+                ]);
+            }
+
+            if ($contract->exists && $hasCheckIns) {
+                return;
+            }
+
+            $plasma = Plasma::query()->find($contract->plasma_id);
+            $farm = Farm::query()->find($contract->farm_id);
+            $cage = Cage::query()->find($contract->cage_id);
+
+            if (! $plasma || ! $farm || ! $cage) {
+                throw ValidationException::withMessages([
+                    'plasma_id' => 'Data plasma/farm/kandang tidak valid.',
+                ]);
+            }
+
+            if ((int) $farm->plasma_id !== (int) $plasma->id) {
+                throw ValidationException::withMessages([
+                    'farm_id' => 'Farm tidak terhubung dengan plasma yang dipilih.',
+                ]);
+            }
+
+            if ((int) $cage->farm_id !== (int) $farm->id) {
+                throw ValidationException::withMessages([
+                    'cage_id' => 'Kandang tidak terhubung dengan farm yang dipilih.',
+                ]);
+            }
+
+            $contract->plasma_name_snapshot = $plasma->name;
+            $contract->farm_name_snapshot = $farm->name;
+            $contract->cage_name_snapshot = $cage->name;
+            $contract->contract_date = $contract->contract_date ?? now();
+            $contract->status = $contract->status ?? ContractStatus::Draft;
+        });
+    }
+
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(CheckIn::class);
+    }
+
+    public function plasma(): BelongsTo
+    {
+        return $this->belongsTo(Plasma::class);
+    }
+
+    public function farm(): BelongsTo
+    {
+        return $this->belongsTo(Farm::class);
+    }
+
+    public function cage(): BelongsTo
+    {
+        return $this->belongsTo(Cage::class);
+    }
+
+    public function costParameters(): HasMany
+    {
+        return $this->hasMany(ContractCostParameter::class);
+    }
+}
